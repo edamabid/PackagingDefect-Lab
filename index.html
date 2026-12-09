@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Analyser l’emballage de votre médicament</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header class="intro">
+    <h1>Envoyez la photo de votre médicament</h1>
+    <p>Une plaquette, des comprimés ou des gélules : déposez une seule photo, nous nous occupons du reste.</p>
+  </header>
+
+  <section class="panel" aria-label="Choix de la photo">
+    <div id="empty">
+      <div class="drop" id="drop">
+        <svg viewBox="0 0 64 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="56" height="36" rx="7"/><circle cx="18" cy="19" r="4"/><circle cx="18" cy="31" r="4"/><circle cx="32" cy="19" r="4"/><circle cx="32" cy="31" r="4"/><circle cx="46" cy="19" r="4"/><circle cx="46" cy="31" r="4"/></svg>
+        <strong>Déposez votre photo ici</strong>
+        <span>ou</span><br>
+        <button class="btn" type="button" id="browse">Choisir dans mes fichiers</button>
+        <input type="file" id="file" accept="image/jpeg,image/png" hidden>
+      </div>
+      <p class="meta">JPG ou PNG · 20 Mo maximum · une seule photo</p>
+    </div>
+
+    <div class="view" id="view">
+      <div class="print"><img id="img" alt="Aperçu de votre photo"><small id="name"></small></div>
+      <div class="actions" id="actions">
+        <button class="btn ghost" type="button" id="change">Changer de photo</button>
+        <button class="btn" type="button" id="send">Analyser l’emballage</button>
+      </div>
+      <div class="bar" id="bar"><i id="fill"></i></div>
+      <div class="res" id="res" role="status" aria-live="polite">
+        <div class="res-head"><div class="badge" id="badge"></div><div><h2 id="verdict"></h2><p class="sub" id="sub"></p></div></div>
+        <div class="meter"><i id="meter"></i></div>
+        <ul id="finds"></ul>
+        <p class="demo" id="demo">Résultat de démonstration, non issu d’un vrai modèle.</p>
+        <button class="btn ghost" type="button" id="again">Analyser une autre photo</button>
+      </div>
+    </div>
+
+    <p class="error" id="err" role="alert"></p>
+    <div class="done" id="done" role="status"></div>
+
+    <ul class="tips">
+      <li><span><b>Posez le médicament à plat</b> sur une surface unie, et cadrez toute la plaquette.</span></li>
+      <li><span><b>Choisissez une bonne lumière</b>, sans reflet sur l’aluminium.</span></li>
+      <li><span><b>Gardez l’image nette</b> : les inscriptions doivent rester lisibles.</span></li>
+    </ul>
+  </section>
+</main>
+
+<script src="index.js"></script>
+</body>
+</html>
