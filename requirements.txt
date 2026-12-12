@@ -1,0 +1,12 @@
+# Deployment (local). Training dependencies are installed inside the Colab notebook.
+torch
+torchvision
+pillow
+fastapi
+uvicorn[standard]
+python-multipart
+streamlit
+streamlit-webrtc
+opencv-python-headless
+av
+requests
