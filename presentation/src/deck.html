@@ -1,0 +1,1270 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>PackagingDefect Lab · Présentation</title>
+<script>
+  // ---- À compléter : les noms de l'équipe (affichés sur la première et la dernière slide)
+  window.TEAM = ['Membre 1', 'Membre 2', 'Membre 3']
+</script>
+<style>
+/* PackagingDefect Lab: an 8-minute talk for three speakers.
+   Cover (a capsule opens) → flow up into the story (a pharmacy at night, a pack
+   with an empty cavity) → dive into the cavity and out onto the packaging line
+   (three.js), where the inspection equipment appears step by step → how the app
+   works inside → the model → the stack → demo → what comes next → thanks. */
+
+@font-face { font-family: 'Plex'; src: url({{ASSET:plex_400.woff2}}) format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'Plex'; src: url({{ASSET:plex_600.woff2}}) format('woff2'); font-weight: 600; font-display: block; }
+@font-face { font-family: 'PphSerif'; src: url({{ASSET:font_serif.woff2}}) format('woff2'); font-weight: 400; font-display: block; }
+
+:root {
+  --ink: #f2f5f3;
+  --soft: #aebbb6;
+  --dim: #7b8984;
+  --mint: #5fd3b3;
+  --red: #ff5a5f;
+  --green: #36d07c;
+  --line: rgba(255, 255, 255, 0.12);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
+  --ease-soft: cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+[hidden] { display: none !important; }
+
+.stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1600px;
+  height: 900px;
+  overflow: hidden;
+  transform-origin: center;
+  font-family: 'Plex', system-ui, sans-serif;
+  color: var(--ink);
+  background: #000;
+}
+body:not(.is-ready) .stage { opacity: 0; }
+h1, h2, h3, p, ul, ol, figure, pre { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+strong { font-weight: 600; color: var(--ink); }
+
+/* ---------------------------------------------------------------- Slides
+   The slide that leaves stays fully visible underneath for 700 ms while the
+   new one fades in on top: a crossfade without a dip to black. */
+.slide { position: absolute; inset: 0; z-index: 1; visibility: hidden; opacity: 0; transition: opacity 0s linear 750ms, visibility 0s linear 750ms; }
+.slide.is-active { z-index: 3; visibility: visible; opacity: 1; transition: opacity 700ms var(--ease-soft), visibility 0s; }
+.slide.instant-hide { transition: none !important; visibility: hidden !important; opacity: 0 !important; }
+
+.dark { background: radial-gradient(1100px 700px at 82% 0%, rgba(95, 211, 179, 0.09), transparent 62%), linear-gradient(180deg, #0c1514 0%, #070d0c 100%); }
+.kicker { font-size: 15px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--mint); }
+.kicker.red { color: var(--red); }
+.title { font-size: 52px; line-height: 1.07; font-weight: 600; letter-spacing: -0.025em; }
+.lead { font-size: 23px; line-height: 1.42; color: var(--soft); }
+
+.lines .line { display: block; overflow: hidden; padding-bottom: 0.12em; margin-bottom: -0.12em; }
+.lines [data-line] { display: block; }
+.slide.is-active .lines [data-line] { animation: line-up 1000ms var(--ease-expo) both; animation-delay: calc(var(--i, 0) * 110ms + 250ms); }
+@keyframes line-up { from { transform: translateY(110%); } to { transform: none; } }
+
+.rise { opacity: 0; }
+.slide.is-active .rise { animation: rise 900ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 110ms + 300ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+
+.step { opacity: 0; transform: translateY(16px); transition: opacity 800ms var(--ease-out), transform 900ms var(--ease-out); }
+.step.on { opacity: 1; transform: none; }
+.marker { position: absolute; width: 0; height: 0; }
+
+/* ---------------------------------------------------------------- Flow up: cover → story */
+.slide.flow-in { visibility: visible; opacity: 1; z-index: 5; transition: none; animation: flow-in 1300ms cubic-bezier(0.65, 0, 0.25, 1) both; }
+.slide.flow-out { visibility: visible; opacity: 1; z-index: 4; transition: none; animation: flow-out 1300ms cubic-bezier(0.65, 0, 0.25, 1) both; }
+@keyframes flow-in { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes flow-out { to { transform: translateY(-100%); } }
+/* parallax: the capsule travels faster than the room, the words slower */
+.flow-out .pph-cap { animation: flow-fast 1300ms cubic-bezier(0.65, 0, 0.25, 1) both; }
+.flow-out .pph-base, .flow-out .pph-shadow { animation: flow-mid 1300ms cubic-bezier(0.65, 0, 0.25, 1) both; }
+.flow-out .pph-word { animation: flow-slow 1300ms cubic-bezier(0.65, 0, 0.25, 1) both; }
+@keyframes flow-fast { to { transform: translateY(-55%) rotate(-8deg); } }
+@keyframes flow-mid { to { transform: translateY(-22%); } }
+@keyframes flow-slow { to { transform: translateY(18%); opacity: 0.4; } }
+.flow-in .shot.s1 img { animation: settle-in 1300ms cubic-bezier(0.65, 0, 0.25, 1) both; }
+@keyframes settle-in { from { transform: translateY(-760px) scale(1.06); } to { transform: translateY(-1000px) scale(1.06); } }
+
+/* ---------------------------------------------------------------- 1 · Cover: the capsule (Pestle hero, adapted) */
+.pph-root{--pph-wall:#dce5e0;--pph-floor:#c7d5cd;--pph-light:rgba(255,255,255,.75);--pph-green:#0e4b36;--pph-text:#22362d;--pph-on:#f3f7f4;--pph-shade:9,32,24;position:relative;width:1600px;height:900px;overflow:hidden;container-type:size;container-name:pph;isolation:isolate;background:var(--pph-wall);color:var(--pph-text);font-family:'Plex',system-ui,sans-serif}
+.pph-in{position:absolute;inset:0;--g:clamp(20px,4cqw,72px);--nav:clamp(64px,8cqh,84px);--F:min(calc((100cqw - 2 * var(--g)) * 0.86 / 3.6),calc((100cqh - var(--nav) - 190px) / 1.6));--rk:1.75;--wk:1.39;--floor:calc(100cqh - 0.1 * var(--F));--rw:calc(var(--rk) * var(--F));--rh:calc(var(--rw) * 0.4944);--rx:calc(var(--g) + 0.6 * var(--F));--base:calc(var(--floor) - var(--rh) + 0.2 * var(--F));--wt:calc(var(--base) - 0.84 * var(--F));--ww:calc(var(--wk) * var(--F));--wh:calc(var(--ww) * 0.8974);--wx:calc(var(--rx) + var(--rw) - 0.1 * var(--ww));--wy:max(calc(var(--nav) + 12px),calc(var(--wt) + 0.3 * var(--F) - var(--wh)))}
+.pph-room{position:absolute;inset:0;z-index:0;background:radial-gradient(60% 75% at 6% 0%,var(--pph-light),transparent 70%),linear-gradient(to bottom,var(--pph-wall) 0,var(--pph-wall) calc(var(--floor) - 0.45 * var(--F)),var(--pph-floor) calc(var(--floor) - 0.05 * var(--F)),var(--pph-floor) 100%)}
+.pph-nav{position:absolute;left:var(--g);right:var(--g);top:0;height:var(--nav);z-index:6;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.pph-logo{color:var(--pph-green);font-family:PphSerif,ui-serif,Georgia,serif;font-size:28px;line-height:1}
+.pph-links{display:flex;gap:30px;font-size:17px;line-height:1.2}
+.pph-copy{position:absolute;left:var(--g);top:calc(var(--nav) + 0.12 * var(--F));width:min(25em,calc(var(--wx) - var(--g) - 0.3 * var(--F)));z-index:5;font-size:22px}
+.pph-copy p{margin:0;line-height:1.48;max-width:25em}
+.pph-cta{display:inline-flex;align-items:center;justify-content:center;gap:10px;margin-top:1.2em;min-height:56px;padding:0 1.5em;border:0;border-radius:999px;background:var(--pph-green);color:var(--pph-on);font:600 1em/1 'Plex',system-ui,sans-serif;cursor:pointer;transition:transform .2s ease,box-shadow .2s ease}
+.pph-cta:hover{transform:translateY(-2px);box-shadow:0 12px 22px -14px rgba(var(--pph-shade),.9)}
+.pph-cta:focus-visible{outline:2px solid var(--pph-green);outline-offset:4px}
+.pph-cta svg{width:20px;height:20px}
+.pph-word{position:absolute;left:var(--g);top:var(--wt);margin:0;z-index:3;font-family:PphSerif,ui-serif,Georgia,serif;font-weight:400;font-size:var(--F);line-height:1;letter-spacing:-0.02em;color:var(--pph-green);white-space:nowrap}
+.pph-l{display:inline-block}
+.pph-part{position:absolute;margin:0;pointer-events:none}
+.pph-part img{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;object-fit:contain}
+.pph-cap{left:var(--wx);top:var(--wy);width:var(--ww);height:var(--wh);z-index:2}
+.pph-base{left:var(--rx);top:calc(var(--floor) - var(--rh));width:var(--rw);height:var(--rh);z-index:4}
+.pph-shadow{position:absolute;pointer-events:none;z-index:1}
+.pph-contact{left:calc(var(--rx) + 0.03 * var(--rw));width:calc(0.98 * var(--rw));top:calc(var(--floor) - 0.035 * var(--F));height:calc(0.07 * var(--F));background:radial-gradient(closest-side,rgba(var(--pph-shade),.62),rgba(var(--pph-shade),.28) 55%,rgba(var(--pph-shade),0))}
+.pph-cast{left:calc(var(--rx) + 0.12 * var(--rw));width:calc(1.08 * var(--rw));top:calc(var(--floor) - 0.06 * var(--F));height:calc(0.2 * var(--F));background:radial-gradient(closest-side,rgba(var(--pph-shade),.2),rgba(var(--pph-shade),0))}
+.pph-capshadow{left:calc(var(--wx) + 0.3 * var(--ww));width:calc(0.85 * var(--ww));top:calc(var(--floor) - 0.05 * var(--F));height:calc(0.13 * var(--F));background:radial-gradient(closest-side,rgba(var(--pph-shade),.16),rgba(var(--pph-shade),0))}
+.pph-count{position:absolute;left:0;right:0;top:50%;z-index:7;margin:0;text-align:center;font-family:PphSerif,ui-serif,Georgia,serif;font-size:44px;line-height:1;color:var(--pph-green);font-variant-numeric:tabular-nums;pointer-events:none}
+.pph-root[data-intro=wait] .pph-l,.pph-root[data-intro=wait] .pph-ui{opacity:0}
+.pph-root[data-intro=wait] .pph-part{transform:translateY(-200cqh)}
+.pph-root[data-intro=wait] .pph-shadow{opacity:0}
+.pph-root[data-intro=done] .pph-count{display:none}
+.pph-credits{position:absolute;right:var(--g);bottom:16px;z-index:8;max-width:640px;margin:0;font-size:12px;line-height:1.45;text-align:right;color:rgba(34,54,45,.62)}
+
+/* ---------------------------------------------------------------- 2 · The story */
+#story { background: #000; }
+.shot { position: absolute; inset: 0; overflow: hidden; opacity: 0; transition: opacity 1400ms var(--ease-soft); }
+.shot.on { opacity: 1; }
+.shot img, .zoomer { position: absolute; display: block; will-change: transform; }
+.s1 img { left: 0; top: 0; width: 1600px; height: 2453px; transform: translateY(-1000px) scale(1.06); transform-origin: 50% 62%; }
+.s1.play img { animation: tilt 11s cubic-bezier(0.45, 0, 0.35, 1) forwards; }
+@keyframes tilt { from { transform: translateY(-1000px) scale(1.06); } to { transform: translateY(-1530px) scale(1); } }
+.s2 img, .s3 img, .zoomer { left: 0; top: -84px; width: 1600px; height: 1068px; }
+.s2 img { transform-origin: 47% 62%; }
+.s2.play img { animation: push 11s ease-out forwards; }
+.s3 img { transform-origin: 36% 40%; }
+.s3.play img { animation: push 11s ease-out forwards; }
+@keyframes push { from { transform: scale(1.02); } to { transform: scale(1.12); } }
+.zoomer { transform-origin: 24.4% 46.2%; }
+.zoomer img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.s4.play .zoomer { animation: close-in 5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+@keyframes close-in { from { transform: scale(1.04); } to { transform: scale(1.34); } }
+.ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ring ellipse { fill: none; stroke: rgba(255, 255, 255, 0.88); stroke-width: 3; stroke-dasharray: 1000; stroke-dashoffset: 1000; filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.55)); transition: stroke-dashoffset 1300ms var(--ease-in-out) 1900ms; }
+.s4.play .ring ellipse { stroke-dashoffset: 0; }
+#story.diving .zoomer { animation: dive 1050ms cubic-bezier(0.7, 0, 0.84, 0) forwards; }
+@keyframes dive { from { transform: scale(1.34); } to { transform: scale(6); } }
+#story.diving .ring { opacity: 0; transition: opacity 300ms; }
+#story.diving .problem, #story.diving .problem-scrim, #story.diving .captions { opacity: 0 !important; transition: opacity 350ms !important; }
+.blackout { position: absolute; inset: 0; z-index: 9; background: #000; opacity: 0; pointer-events: none; }
+#story.diving .blackout { opacity: 1; transition: opacity 600ms ease-in 450ms; }
+
+/* film: grain, vignette and a soft floor for the captions */
+.grain { position: absolute; inset: -60px; z-index: 4; pointer-events: none; opacity: 0.09; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); animation: grain 0.9s steps(6) infinite; }
+@keyframes grain { 0% { transform: translate(0, 0); } 33% { transform: translate(-22px, 14px); } 66% { transform: translate(18px, -20px); } 100% { transform: translate(-8px, 26px); } }
+.vignette { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.55) 100%); }
+.scrim-bottom { position: absolute; inset: 0; z-index: 5; pointer-events: none; background: linear-gradient(0deg, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.35) 26%, rgba(0, 0, 0, 0) 46%); transition: opacity 800ms; }
+.captions { position: absolute; left: 110px; bottom: 92px; width: 1100px; height: 140px; z-index: 6; transition: opacity 600ms; }
+.cap { position: absolute; left: 0; bottom: 0; opacity: 0; transform: translateY(14px); transition: opacity 700ms var(--ease-out), transform 800ms var(--ease-out); }
+.cap .when { font-size: 15px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(255, 255, 255, 0.72); }
+.cap .txt { margin-top: 10px; font-size: 40px; line-height: 1.22; letter-spacing: -0.01em; color: #fff; text-shadow: 0 2px 26px rgba(0, 0, 0, 0.6); }
+#story[data-shot="1"] .c1, #story[data-shot="2"] .c2, #story[data-shot="3"] .c3, #story[data-shot="4"] .c4 { opacity: 1; transform: none; transition-delay: 450ms; }
+#story.problem-on .captions, #story.problem-on .scrim-bottom { opacity: 0; }
+
+.problem-scrim { position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: 0; background: linear-gradient(270deg, rgba(6, 9, 9, 0.94) 0%, rgba(6, 9, 9, 0.84) 36%, rgba(6, 9, 9, 0) 68%); transition: opacity 900ms var(--ease-out); }
+.problem { position: absolute; left: 900px; top: 200px; width: 600px; z-index: 7; }
+.problem > * { opacity: 0; transform: translateY(18px); transition: opacity 800ms var(--ease-out), transform 900ms var(--ease-out); }
+.problem h2 { margin-top: 18px; font-size: 46px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; }
+.facts { margin-top: 30px; display: grid; gap: 18px; }
+.facts li { font-size: 23px; line-height: 1.4; color: var(--soft); }
+.facts li.red { color: var(--ink); font-weight: 600; }
+.facts li.red::before, .kicker.red::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 12px; border-radius: 50%; background: var(--red); vertical-align: 1px; }
+#story.problem-on .problem-scrim { opacity: 1; }
+#story.problem-on .problem > * { opacity: 1; transform: none; }
+#story.problem-on .problem > :nth-child(1) { transition-delay: 250ms; }
+#story.problem-on .problem > :nth-child(2) { transition-delay: 380ms; }
+#story.problem-on .problem > :nth-child(3) { transition-delay: 560ms; }
+
+/* ---------------------------------------------------------------- 3 · The packaging line (three.js) */
+#factory { background: #e6ecec; }
+#factory canvas { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; display: block; }
+.f-overlay { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+.f-tag { position: absolute; left: 0; top: 0; padding: 8px 14px 8px 12px; border-radius: 999px; font-size: 17px; color: #fff; background: rgba(10, 14, 14, 0.74); border: 1px solid rgba(255, 255, 255, 0.16); white-space: nowrap; opacity: 0; transition: opacity 350ms; }
+.f-tag.on { opacity: 1; }
+.f-tag::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 9px; border-radius: 50%; vertical-align: 0; }
+.f-tag b { font-weight: 600; margin-right: 6px; }
+.f-tag.ok::before { background: var(--green); box-shadow: 0 0 10px var(--green); }
+.f-tag.bad::before { background: var(--red); box-shadow: 0 0 10px var(--red); }
+.f-tag.ok b { color: #8ff0bb; }
+.f-tag.bad b { color: #ff9b9e; }
+.f-scrim { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(90deg, rgba(236, 241, 240, 0.97) 0%, rgba(236, 241, 240, 0.9) 28%, rgba(236, 241, 240, 0) 50%), linear-gradient(0deg, rgba(236, 241, 240, 0.6) 0%, rgba(236, 241, 240, 0) 18%); }
+.f-text { position: absolute; left: 100px; top: 128px; width: 560px; z-index: 4; }
+.f-text h2 { margin-top: 16px; color: #0f2a22; }
+#factory .kicker { color: #0e7a5f; }
+#factory strong { color: #0f2a22; }
+.f-steps { margin-top: 38px; display: grid; gap: 24px; }
+.f-steps li { display: grid; grid-template-columns: 50px 1fr; font-size: 23px; line-height: 1.38; color: #465a54; }
+.f-steps li > b { font-family: PphSerif, Georgia, serif; font-weight: 400; font-size: 42px; line-height: 0.9; color: #0e7a5f; }
+.f-note { position: absolute; left: 100px; bottom: 44px; width: 560px; z-index: 4; font-size: 15px; line-height: 1.45; color: #6b7d77; }
+.f-black { position: absolute; inset: 0; z-index: 9; background: #000; pointer-events: none; }
+#factory.is-active.ready .f-black { opacity: 0; transition: opacity 900ms ease 60ms; }
+
+/* ---------------------------------------------------------------- 4 · Inside the app */
+.head { position: absolute; left: 100px; top: 96px; width: 1400px; }
+.head .title { margin-top: 14px; }
+.node { position: absolute; top: 300px; height: 380px; padding: 26px 26px 24px; border: 1px solid var(--line); border-radius: 18px; background: rgba(16, 26, 25, 0.86); transition: border-color 500ms, box-shadow 700ms; }
+.node.hot { border-color: rgba(95, 211, 179, 0.6); box-shadow: 0 0 0 1px rgba(95, 211, 179, 0.18), 0 24px 70px -34px rgba(95, 211, 179, 0.65); }
+.nA { left: 90px; width: 420px; }
+.nB { left: 670px; width: 300px; }
+.nC { left: 1130px; width: 380px; }
+.n-name { font-size: 28px; font-weight: 600; letter-spacing: -0.01em; }
+.n-tech { margin-top: 4px; font-size: 17px; color: var(--mint); }
+.n-screen { position: absolute; left: 26px; right: 26px; bottom: 24px; height: 230px; overflow: hidden; border-radius: 10px; border: 1px solid var(--line); background: #000; }
+.n-screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transition: opacity 800ms; }
+.n-screen .a2 { opacity: 0; }
+#inside.at4 .n-screen .a2 { opacity: 1; transition-delay: 1100ms; }
+.n-code { display: inline-block; margin-top: 22px; padding: 6px 12px; border-radius: 8px; background: rgba(95, 211, 179, 0.12); font: 600 18px/1.2 Consolas, 'Cascadia Mono', ui-monospace, monospace; color: var(--mint); }
+.n-ops { margin-top: 24px; display: grid; gap: 14px; }
+.n-ops li { display: flex; gap: 12px; align-items: center; font-size: 19px; color: var(--dim); transition: color 500ms; }
+.n-ops li svg { flex: none; width: 24px; height: 24px; padding: 3px; border-radius: 50%; border: 1.5px solid var(--line); stroke: transparent; transition: all 500ms; }
+.n-ops li.done { color: var(--ink); }
+.n-ops li.done svg { border-color: var(--mint); background: var(--mint); stroke: #06201a; }
+.n-net { display: block; margin-top: 22px; width: 100%; height: 110px; }
+.n-net rect { fill: rgba(95, 211, 179, 0.1); stroke: rgba(95, 211, 179, 0.5); stroke-width: 1.2; }
+#inside.at2 .n-net rect { animation: pulse-layer 1.1s ease-in-out both; animation-delay: calc(var(--k) * 90ms + 700ms); }
+@keyframes pulse-layer { 50% { fill: rgba(95, 211, 179, 0.55); } }
+.n-out { margin-top: 18px; display: grid; gap: 12px; }
+.bar { display: grid; grid-template-columns: 1fr auto; row-gap: 6px; font-size: 18px; color: var(--soft); }
+.bar b { font-weight: 600; color: var(--ink); opacity: 0; transition: opacity 500ms 900ms; }
+.bar i { grid-column: 1 / -1; height: 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.08); position: relative; overflow: hidden; }
+.bar i::after { content: ''; position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); border-radius: 5px; transition: transform 1100ms var(--ease-out) 300ms; }
+.bar.bad i::after { background: var(--red); }
+.bar.ok i::after { background: var(--green); }
+#inside.at3 .bar i::after { transform: scaleX(var(--w)); }
+#inside.at3 .bar b { opacity: 1; }
+.n-ms { font-size: 16px; color: var(--dim); opacity: 0; transition: opacity 500ms 1100ms; }
+#inside.at3 .n-ms { opacity: 1; }
+
+.link { position: absolute; width: 160px; height: 2px; }
+.link::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0 6px, transparent 6px 12px); transition: background 500ms; }
+.link::after { content: ''; position: absolute; top: -5px; width: 0; height: 0; border: 6px solid transparent; }
+.link.fwd::after { right: -4px; border-left: 9px solid rgba(255, 255, 255, 0.35); }
+.link.back::after { left: -4px; border-right: 9px solid rgba(255, 255, 255, 0.35); }
+.link.on::before { background: repeating-linear-gradient(90deg, rgba(95, 211, 179, 0.7) 0 6px, transparent 6px 12px); }
+.l1 { left: 510px; top: 420px; }
+.l2 { left: 970px; top: 420px; }
+.l3 { left: 970px; top: 540px; }
+.l4 { left: 510px; top: 540px; }
+.lbl { position: absolute; left: 0; right: 0; text-align: center; font-size: 15px; line-height: 1.3; color: var(--dim); opacity: 0; transition: opacity 600ms, color 600ms; }
+.fwd .lbl { bottom: 12px; }
+.back .lbl { top: 14px; }
+.link.on .lbl { opacity: 1; color: var(--ink); }
+.dot { position: absolute; top: -4px; left: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 14px var(--mint); opacity: 0; }
+.link.on .dot { animation: run 1.5s linear infinite; }
+.link.back.on .dot { animation-direction: reverse; }
+.link .dot:nth-child(3) { animation-delay: 0.5s; }
+.link .dot:nth-child(4) { animation-delay: 1s; }
+@keyframes run { 0% { transform: translateX(0); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateX(150px); opacity: 0; } }
+
+.json { position: absolute; left: 90px; top: 718px; width: 1420px; padding: 16px 22px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.35); font: 400 19px/1.4 Consolas, 'Cascadia Mono', ui-monospace, monospace; color: var(--soft); white-space: pre; opacity: 0; transform: translateY(12px); transition: opacity 700ms var(--ease-out) 600ms, transform 800ms var(--ease-out) 600ms; }
+.json .k { color: #8fd6c3; }
+.json .s { color: #ffb3b5; }
+.json .n { color: #f2d48a; }
+.json .c { color: var(--dim); }
+#inside.at4 .json { opacity: 1; transform: none; }
+.live-note { position: absolute; left: 90px; top: 806px; width: 1420px; font-size: 19px; line-height: 1.4; color: var(--soft); opacity: 0; transition: opacity 700ms 1200ms; }
+#inside.at4 .live-note { opacity: 1; }
+
+/* ---------------------------------------------------------------- 5 · The model */
+.m-left { position: absolute; left: 100px; top: 96px; width: 760px; }
+.m-left .title { margin-top: 14px; }
+.m-blocks { margin-top: 40px; display: grid; gap: 26px; }
+.m-blocks h3 { font-size: 16px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mint); }
+.m-blocks p { margin-top: 8px; font-size: 21px; line-height: 1.45; color: var(--soft); }
+.chips { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+.chips span { padding: 6px 13px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); font-size: 16px; color: var(--ink); }
+.chips span.bad { border-color: rgba(255, 90, 95, 0.4); color: #ffc2c4; }
+.m-card { position: absolute; left: 940px; top: 214px; width: 560px; padding: 34px 38px 30px; border: 1px solid rgba(95, 211, 179, 0.35); border-radius: 22px; background: rgba(14, 28, 25, 0.9); box-shadow: 0 30px 90px -40px rgba(95, 211, 179, 0.5); }
+.m-card .label { font-size: 17px; color: var(--soft); }
+.m-big { margin-top: 6px; font-family: PphSerif, Georgia, serif; font-size: 132px; line-height: 1; letter-spacing: -0.02em; color: var(--mint); font-variant-numeric: tabular-nums; }
+.m-big-cap { font-size: 20px; font-weight: 600; }
+.m-bars { margin-top: 26px; display: grid; gap: 16px; }
+.m-bar { display: grid; grid-template-columns: 1fr auto; row-gap: 7px; font-size: 18px; color: var(--soft); }
+.m-bar b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.m-bar i { grid-column: 1 / -1; position: relative; height: 12px; border-radius: 6px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+.m-bar i::after { content: ''; position: absolute; inset: 0; border-radius: 6px; transform-origin: left; transform: scaleX(0); transition: transform 1400ms var(--ease-out) 500ms; }
+.m-bar.ours i::after { background: var(--mint); }
+.m-bar.base i::after { background: #5d6b67; }
+.m-card.on .m-bar i::after { transform: scaleX(var(--w)); }
+.m-meta { margin-top: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding-top: 22px; border-top: 1px solid var(--line); }
+.m-meta b { display: block; font-family: PphSerif, Georgia, serif; font-weight: 400; font-size: 46px; line-height: 1; color: var(--ink); }
+.m-meta span { display: block; margin-top: 6px; font-size: 16px; line-height: 1.35; color: var(--soft); }
+.m-def { position: absolute; left: 940px; top: 790px; width: 560px; font-size: 16px; line-height: 1.45; color: var(--dim); }
+
+/* ---------------------------------------------------------------- 6 · The stack */
+.stack { position: absolute; left: 100px; right: 100px; top: 318px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px; }
+.stack > div { padding: 30px 30px 32px; min-height: 420px; border: 1px solid var(--line); border-radius: 20px; background: rgba(16, 26, 25, 0.82); }
+.stack svg { width: 44px; height: 44px; stroke: var(--mint); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.stack h3 { margin-top: 18px; font-size: 30px; font-weight: 600; letter-spacing: -0.01em; }
+.stack .role { margin-top: 8px; font-size: 19px; line-height: 1.42; color: var(--soft); min-height: 54px; }
+.stack .chips { margin-top: 22px; }
+.stack .chips span { font-size: 17px; padding: 7px 14px; }
+.stack .chips span.key { border-color: rgba(95, 211, 179, 0.5); color: var(--mint); }
+
+/* ---------------------------------------------------------------- 7 · Demo */
+.laptop { position: absolute; left: 86px; top: 150px; width: 1000px; }
+.lid { position: relative; padding: 18px 18px 22px; border-radius: 22px 22px 10px 10px; background: linear-gradient(180deg, #2a2d30, #141617); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 40px 80px -30px rgba(0, 0, 0, 0.9); }
+.lid::before { content: ''; position: absolute; left: 50%; top: 7px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #3a3f44; }
+.screen { position: relative; width: 964px; height: 602px; overflow: hidden; border-radius: 6px; background: #000; }
+.screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 900ms var(--ease-soft); }
+.screen img.on { opacity: 1; }
+.deck-base { position: relative; left: -60px; width: 1120px; height: 24px; border-radius: 2px 2px 18px 18px; background: linear-gradient(180deg, #c9ced2 0%, #9aa1a7 45%, #6c7379 100%); box-shadow: 0 22px 40px -14px rgba(0, 0, 0, 0.9); }
+.deck-base::before { content: ''; position: absolute; left: 50%; top: 0; width: 160px; height: 9px; margin-left: -80px; border-radius: 0 0 10px 10px; background: #80878d; }
+.demo-text { position: absolute; left: 1150px; top: 170px; width: 370px; }
+.demo-text .title { margin-top: 14px; font-size: 48px; }
+.live-pill { display: inline-flex; align-items: center; gap: 10px; margin-top: 26px; padding: 9px 16px; border-radius: 999px; background: rgba(255, 90, 95, 0.14); color: #ffc2c4; font-size: 17px; font-weight: 600; }
+.live-pill i { width: 10px; height: 10px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 0 rgba(255, 90, 95, 0.7); animation: live 1.6s infinite; }
+@keyframes live { 70% { box-shadow: 0 0 0 12px rgba(255, 90, 95, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 90, 95, 0); } }
+.demo-steps { margin-top: 34px; display: grid; gap: 22px; }
+.demo-steps li { display: grid; grid-template-columns: 44px 1fr; font-size: 21px; line-height: 1.4; color: var(--soft); }
+.demo-steps li > b { font-family: PphSerif, Georgia, serif; font-weight: 400; font-size: 38px; line-height: 0.95; color: var(--mint); }
+.demo-caption { position: absolute; left: 86px; top: 822px; width: 1000px; text-align: center; font-size: 16px; color: var(--dim); }
+
+/* ---------------------------------------------------------------- 8 · What comes next */
+.two { position: absolute; left: 100px; right: 100px; top: 300px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px; }
+.two > div { padding: 34px 36px; border-radius: 20px; border: 1px solid var(--line); background: rgba(16, 26, 25, 0.82); }
+.two > div:last-child { border-color: rgba(95, 211, 179, 0.4); }
+.two h3 { font-size: 28px; font-weight: 600; }
+.two > div:last-child h3 { color: var(--mint); }
+.two ul { margin-top: 22px; display: grid; gap: 16px; }
+.two li { position: relative; padding-left: 26px; font-size: 21px; line-height: 1.42; color: var(--soft); }
+.two li::before { content: ''; position: absolute; left: 0; top: 0.55em; width: 9px; height: 9px; border-radius: 50%; background: #56635f; }
+.two > div:last-child li::before { background: var(--mint); }
+
+/* ---------------------------------------------------------------- Presenter chrome */
+.deck-progress { position: fixed; left: 0; bottom: 0; height: 3px; width: 100%; transform: scaleX(var(--progress, 0)); transform-origin: left; background: rgba(255, 255, 255, 0.4); transition: transform 500ms var(--ease-out); z-index: 50; }
+.deck-counter { position: fixed; right: 18px; bottom: 12px; font: 400 13px/1 'Plex', system-ui, sans-serif; color: rgba(255, 255, 255, 0.35); z-index: 50; mix-blend-mode: difference; }
+.deck-timer { position: fixed; right: 18px; top: 14px; padding: 6px 12px; border-radius: 6px; font: 600 18px/1 'Plex', system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #fff; background: #222; opacity: 0; z-index: 50; }
+.deck-timer.is-visible { opacity: 1; }
+.deck-timer.is-late { background: #c62f35; }
+.deck-notes { position: fixed; left: 50%; bottom: 18px; width: min(940px, 94vw); max-height: 46vh; overflow: auto; transform: translate(-50%, 140%); padding: 16px 20px; border-radius: 10px; background: #1b1b1b; color: #eee; font: 400 16px/1.5 'Plex', system-ui, sans-serif; transition: transform 260ms var(--ease-out); z-index: 60; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); }
+.deck-notes.is-visible { transform: translate(-50%, 0); }
+.deck-notes strong { display: block; margin-bottom: 6px; font-size: 15px; color: #fff; }
+.deck-notes p { margin: 0 0 8px; white-space: pre-line; }
+.deck-notes small { color: #999; }
+.deck-toast { position: fixed; left: 50%; top: 16px; opacity: 0; transform: translate(-50%, -200%); padding: 8px 16px; border-radius: 6px; background: #222; color: #fff; font: 600 14px/1 'Plex', system-ui, sans-serif; transition: transform 220ms; z-index: 60; }
+.deck-toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+
+@media (prefers-reduced-motion: reduce) {
+  .slide.is-active .lines [data-line], .slide.is-active .rise { animation: none; opacity: 1; transform: none; }
+  .rise { opacity: 1; }
+  .shot img, .zoomer, .grain { animation: none !important; }
+}
+</style>
+</head>
+<body>
+<main class="stage" aria-label="Présentation PackagingDefect Lab">
+
+  <!-- 1 · Cover: the capsule drops, opens, and the question rises between its halves -->
+  <section class="slide" id="cover" data-label="Page de garde"
+    data-notes="[Personne 1 · 30 s]
+Bonjour, nous sommes {TEAM}. Notre projet s'appelle PackagingDefect Lab : une intelligence artificielle qui vérifie que chaque plaquette de médicaments est intacte, avant qu'elle ne quitte l'usine.
+Avant de vous expliquer comment, une petite histoire. (Clic : la page glisse vers le haut.)">
+    <div class="pph-root" id="hero-cover" data-intro="wait">
+      <div class="pph-in">
+        <div class="pph-room" aria-hidden="true"></div>
+        <header class="pph-nav pph-ui">
+          <span class="pph-logo">PackagingDefect Lab</span>
+          <span class="pph-links team" aria-label="Équipe"></span>
+        </header>
+        <div class="pph-copy">
+          <p class="pph-ui">Une intelligence artificielle qui vérifie chaque plaquette de médicaments (comprimé manquant, cassé ou abîmé) avant qu’elle ne quitte l’usine.</p>
+          <button class="pph-cta pph-ui" type="button" data-go="next">Commencer
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          </button>
+        </div>
+        <span class="pph-shadow pph-capshadow" aria-hidden="true"></span>
+        <span class="pph-shadow pph-cast" aria-hidden="true"></span>
+        <span class="pph-shadow pph-contact" aria-hidden="true"></span>
+        <figure class="pph-part pph-cap" aria-hidden="true"><img src="{{ASSET:capsule_white.webp}}" alt="" width="760" height="682" decoding="async"></figure>
+        <h1 class="pph-word" data-word="Intacte ?"></h1>
+        <figure class="pph-part pph-base"><img src="{{ASSET:capsule_red.webp}}" alt="Une gélule ouverte : la base rouge posée au sol, la coiffe blanche au-dessus" width="983" height="486" decoding="async"></figure>
+        <p class="pph-count" aria-hidden="true">0%</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · The story, then the problem on the same picture -->
+  <section class="slide" id="story" data-label="L’histoire : la plaquette incomplète" data-shot="1"
+    data-notes="[Personne 1 · 1 min 15]
+Voici Sami. Il sort de la pharmacie avec le traitement de sa mère. (Clic)
+Il rentre à pied ; la boîte est encore scellée. (Clic)
+À la maison, sa mère ouvre la première plaquette… (Clic)
+…et une alvéole est vide. Le comprimé n'y a jamais été mis. (Clic)
+C'est notre problème : cette plaquette est sortie de l'usine incomplète. Sur beaucoup de lignes, le contrôle final repose encore sur l'œil humain et sur des échantillons. Une machine produit des centaines de plaquettes par minute : un défaut passe vite inaperçu. Au bout de la chaîne, c'est un patient qui manque une dose, et un lot entier qui peut être rappelé.
+Alors, retournons à l'usine. (Clic : on plonge dans l'alvéole.)">
+    <figure class="shot s1 on"><img src="{{ASSET:shot_pharmacy.jpg}}" alt="La croix verte d'une pharmacie, allumée le soir"></figure>
+    <figure class="shot s2"><img src="{{ASSET:shot_street.jpg}}" alt="Un homme rentre à pied dans une rue, la nuit"></figure>
+    <figure class="shot s3"><img src="{{ASSET:shot_hands.jpg}}" alt="Des mains sortent une plaquette de comprimés"></figure>
+    <figure class="shot s4">
+      <div class="zoomer">
+        <img src="{{ASSET:shot_closeup.jpg}}" alt="Gros plan sur la plaquette : une alvéole est vide">
+        <svg class="ring" viewBox="0 0 1600 1068" aria-hidden="true"><ellipse cx="392" cy="492" rx="132" ry="104" transform="rotate(-26 392 492)" pathLength="1000"/></svg>
+      </div>
+    </figure>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="scrim-bottom" aria-hidden="true"></div>
+    <div class="captions">
+      <div class="cap c1"><p class="when">Mardi · 20 h 10</p><p class="txt">Sami sort de la pharmacie avec le traitement de sa mère.</p></div>
+      <div class="cap c2"><p class="when">20 h 25</p><p class="txt">Il rentre à pied. La boîte est encore scellée.</p></div>
+      <div class="cap c3"><p class="when">À la maison</p><p class="txt">Sa mère ouvre la première plaquette…</p></div>
+      <div class="cap c4"><p class="when">Un détail</p><p class="txt">…une alvéole est vide. Le comprimé n’y a jamais été.</p></div>
+    </div>
+    <div class="problem-scrim" aria-hidden="true"></div>
+    <div class="problem">
+      <p class="kicker red">Le problème</p>
+      <h2>Cette plaquette est sortie de l’usine incomplète.</h2>
+      <ul class="facts">
+        <li>Sur beaucoup de lignes, le contrôle final repose encore sur <strong>l’œil humain</strong> et sur des <strong>échantillons</strong>.</li>
+        <li>Une machine produit <strong>des centaines de plaquettes par minute</strong> : un défaut passe vite inaperçu.</li>
+        <li class="red">Au bout de la chaîne : une dose manquante pour le patient, un lot rappelé pour le fabricant.</li>
+      </ul>
+    </div>
+    <div class="blackout" aria-hidden="true"></div>
+    <i class="step marker"></i><i class="step marker"></i><i class="step marker"></i><i class="step marker"></i>
+  </section>
+
+  <!-- 3 · The packaging line: the solution appears around the belt -->
+  <section class="slide" id="factory" data-label="L’usine : notre solution"
+    data-notes="[Personne 1 · 1 min 15]
+Nous voici à l'usine, sur la ligne de conditionnement : les plaquettes défilent sur le tapis. Notre solution : contrôler automatiquement chacune d'elles. (Clic)
+Une caméra fixe photographie chaque plaquette qui passe sous elle. (Clic)
+Notre modèle d'IA analyse l'image et décide en 60 millisecondes environ : conforme, ou défectueuse. (Clic)
+Le verdict s'affiche sur l'écran, et la plaquette défectueuse est écartée automatiquement, avant la mise en boîte.
+Cette scène illustre le concept : notre prototype, lui, analyse une photo ou le flux d'une webcam. Je laisse la parole à [Personne 2] pour voir ce qui se passe à l'intérieur.">
+    <canvas id="factory-canvas" width="1600" height="900" aria-label="Animation : un tapis roulant transporte des plaquettes sous une caméra d'inspection"></canvas>
+    <div class="f-overlay" id="factory-overlay" aria-hidden="true"></div>
+    <div class="f-scrim" aria-hidden="true"></div>
+    <div class="f-text">
+      <p class="kicker rise" style="--i:4">Notre solution</p>
+      <h2 class="title lines">
+        <span class="line"><span data-line style="--i:5">Chaque plaquette</span></span>
+        <span class="line"><span data-line style="--i:6">contrôlée, sur la ligne.</span></span>
+      </h2>
+      <ol class="f-steps">
+        <li class="step"><b>1</b><span><strong>Une caméra</strong> photographie chaque plaquette qui passe sous elle.</span></li>
+        <li class="step"><b>2</b><span><strong>Notre modèle d’IA</strong> décide en 60 ms environ : conforme ou défectueuse.</span></li>
+        <li class="step"><b>3</b><span><strong>L’écran</strong> affiche le verdict, et la plaquette défectueuse est <strong>écartée</strong> automatiquement.</span></li>
+      </ol>
+    </div>
+    <p class="f-note rise" style="--i:8">Scène d’illustration. Notre prototype analyse une photo, ou le flux d’une webcam, avec le même modèle.</p>
+    <div class="f-black" aria-hidden="true"></div>
+  </section>
+
+  <!-- 4 · Inside: the round trip of one photo -->
+  <section class="slide dark" id="inside" data-label="Sous le capot"
+    data-notes="[Personne 2 · 1 min]
+Comment ça marche à l'intérieur ? Trois briques. (Clic)
+Le navigateur, une application Next.js, envoie la photo à notre API par une requête POST sur /predict. (Clic)
+L'API, écrite en FastAPI, prépare l'image : orientation corrigée, redimensionnement en 320 par 320 pixels, normalisation. Elle la transforme en tenseur pour le modèle. (Clic)
+Le modèle PyTorch, EfficientNet-B0, sort deux probabilités. Ici : 97 % défectueuse, en 57 millisecondes sur un processeur ordinaire. (Clic)
+L'API renvoie la réponse en JSON, et l'interface affiche le verdict, en rouge ou en vert. En mode caméra, la même boucle tourne en continu.">
+    <div class="head">
+      <p class="kicker rise" style="--i:0">Sous le capot</p>
+      <h2 class="title lines"><span class="line"><span data-line style="--i:1">Le trajet d’une photo, en 60 millisecondes</span></span></h2>
+    </div>
+    <div class="node nA rise" style="--i:3">
+      <p class="n-name">Navigateur</p>
+      <p class="n-tech">Next.js · React · TypeScript</p>
+      <div class="n-screen">
+        <img class="a1" src="{{ASSET:app_picked.jpg}}" alt="L'application : une photo de plaquette prête à être analysée">
+        <img class="a2" src="{{ASSET:app_result.jpg}}" alt="L'application : Emballage défectueux, confiance 97 %">
+      </div>
+    </div>
+    <div class="node nB rise" style="--i:4">
+      <p class="n-name">API</p>
+      <p class="n-tech">FastAPI · Python</p>
+      <p class="n-code">POST /predict</p>
+      <ol class="n-ops">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Orientation corrigée</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Image en 320 × 320</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Normalisée (ImageNet)</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Réponse en JSON</li>
+      </ol>
+    </div>
+    <div class="node nC rise" style="--i:5">
+      <p class="n-name">Modèle</p>
+      <p class="n-tech">PyTorch · EfficientNet-B0</p>
+      <svg class="n-net" viewBox="0 0 328 110" aria-hidden="true">
+        <rect style="--k:0" x="4" y="8" width="34" height="94" rx="4"/>
+        <rect style="--k:1" x="50" y="16" width="30" height="78" rx="4"/>
+        <rect style="--k:2" x="92" y="24" width="28" height="62" rx="4"/>
+        <rect style="--k:3" x="132" y="31" width="26" height="48" rx="4"/>
+        <rect style="--k:4" x="170" y="37" width="24" height="36" rx="4"/>
+        <rect style="--k:5" x="206" y="42" width="22" height="26" rx="4"/>
+        <rect style="--k:6" x="240" y="46" width="20" height="18" rx="4"/>
+        <rect style="--k:7" x="276" y="35" width="14" height="16" rx="3"/>
+        <rect style="--k:8" x="276" y="59" width="14" height="16" rx="3"/>
+      </svg>
+      <div class="n-out">
+        <div class="bar bad" style="--w:0.9707"><span>Défectueuse</span><b>97 %</b><i></i></div>
+        <div class="bar ok" style="--w:0.0293"><span>Conforme</span><b>3 %</b><i></i></div>
+        <p class="n-ms">57 ms sur un processeur ordinaire (CPU)</p>
+      </div>
+    </div>
+    <div class="link fwd l1"><span class="lbl">Photo JPEG</span><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
+    <div class="link fwd l2"><span class="lbl">Tenseur 3 × 320 × 320</span><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
+    <div class="link back l3"><span class="lbl">Probabilités</span><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
+    <div class="link back l4"><span class="lbl">JSON</span><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
+    <pre class="json"><span class="c">// la vraie réponse de notre API pour la photo de l’histoire</span>
+{ <span class="k">"label"</span>: <span class="s">"defective"</span>, <span class="k">"confidence"</span>: <span class="n">0.9707</span>, <span class="k">"probabilities"</span>: { <span class="k">"defective"</span>: <span class="n">0.9707</span>, <span class="k">"good"</span>: <span class="n">0.0293</span> }, <span class="k">"inference_ms"</span>: <span class="n">56.65</span> }</pre>
+    <p class="live-note">En mode caméra, la boucle tourne en continu : le carré central de l’image (512 px) est envoyé image après image, et le verdict est lissé pour ne pas clignoter.</p>
+    <i class="step marker"></i><i class="step marker"></i><i class="step marker"></i><i class="step marker"></i>
+  </section>
+
+  <!-- 5 · The model -->
+  <section class="slide dark" id="model" data-label="Le modèle d’IA"
+    data-notes="[Personne 2 · 1 min]
+Le modèle. Nos données viennent d'un dataset public de Roboflow, où les défauts des plaquettes sont annotés : comprimé cassé, fissuré, mauvaise couleur, alvéole vide, objet étranger. Une photo sans défaut est « conforme » ; une photo avec au moins un défaut est « défectueuse ».
+Plutôt que de partir de zéro, on part d'EfficientNet-B0, déjà entraîné sur 1,2 million d'images ImageNet : c'est le transfer learning. On l'entraîne en deux étapes sur Google Colab, avec un GPU T4. (Clic)
+Résultat : un Macro-F1 de 0,847 sur des images que le modèle n'a jamais vues, contre 0,576 pour un petit réseau entraîné de zéro. Le Macro-F1 donne le même poids aux deux classes : un modèle qui répondrait toujours « conforme » serait puni.">
+    <div class="m-left">
+      <p class="kicker rise" style="--i:0">L’intelligence artificielle</p>
+      <h2 class="title lines">
+        <span class="line"><span data-line style="--i:1">Un modèle pré-entraîné,</span></span>
+        <span class="line"><span data-line style="--i:2">spécialisé sur les plaquettes</span></span>
+      </h2>
+      <div class="m-blocks">
+        <div class="rise" style="--i:4">
+          <h3>Les données</h3>
+          <p>Dataset public Roboflow « blister pack », version 4. Sans défaut annoté : <strong>conforme</strong>. Au moins un défaut : <strong>défectueuse</strong>.</p>
+          <div class="chips"><span class="bad">comprimé cassé</span><span class="bad">comprimé fissuré</span><span class="bad">mauvaise couleur</span><span class="bad">alvéole vide</span><span class="bad">objet étranger</span></div>
+        </div>
+        <div class="rise" style="--i:5">
+          <h3>Le réseau</h3>
+          <p><strong>EfficientNet-B0</strong>, déjà entraîné sur 1,2 million d’images (ImageNet). Sa dernière couche est remplacée par deux sorties : conforme, défectueuse.</p>
+        </div>
+        <div class="rise" style="--i:6">
+          <h3>L’entraînement</h3>
+          <p>Google Colab, GPU T4. D’abord 10 époques sur la nouvelle couche seule, puis 20 époques sur les 3 derniers blocs. Images en 320 × 320, avec recadrages, rotations, couleurs et flou.</p>
+        </div>
+      </div>
+    </div>
+    <div class="m-card step">
+      <p class="label">Sur le jeu de test (images jamais vues)</p>
+      <p class="m-big" id="m-f1">0,000</p>
+      <p class="m-big-cap">Macro-F1</p>
+      <div class="m-bars">
+        <div class="m-bar ours" style="--w:0.8466"><span>EfficientNet-B0 affiné</span><b>0,847</b><i></i></div>
+        <div class="m-bar base" style="--w:0.5758"><span>Petit CNN entraîné de zéro</span><b>0,576</b><i></i></div>
+      </div>
+      <div class="m-meta">
+        <div><b>+0,271</b><span>grâce au transfer learning</span></div>
+        <div><b>57 ms</b><span>par image, sur un processeur ordinaire</span></div>
+      </div>
+    </div>
+    <p class="m-def rise" style="--i:8">Macro-F1 : la moyenne des scores F1 des deux classes. Un modèle qui dirait toujours « conforme » obtiendrait un mauvais score.</p>
+  </section>
+
+  <!-- 6 · The stack -->
+  <section class="slide dark" id="stack" data-label="Les technologies"
+    data-notes="[Personne 2 · 40 s]
+Les technologies, en trois couches. Pour l'IA : Python et PyTorch, les données de Roboflow, et Google Colab pour entraîner sur GPU. Pour le back-end : FastAPI, qui reçoit la photo, la prépare et répond en JSON. Pour le front-end : Next.js, React et TypeScript, Tailwind pour le style, et three.js pour les animations 3D.
+Je passe la parole à [Personne 3] pour la démonstration.">
+    <div class="head">
+      <p class="kicker rise" style="--i:0">Les technologies</p>
+      <h2 class="title lines"><span class="line"><span data-line style="--i:1">Trois couches, un seul objectif</span></span></h2>
+    </div>
+    <div class="stack">
+      <div class="rise" style="--i:3">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="12" width="24" height="24" rx="4"/><rect x="19" y="19" width="10" height="10" rx="2"/><path d="M18 6v6M24 6v6M30 6v6M18 36v6M24 36v6M30 36v6M6 18h6M6 24h6M6 30h6M36 18h6M36 24h6M36 30h6"/></svg>
+        <h3>Intelligence artificielle</h3>
+        <p class="role">Apprendre à reconnaître une plaquette défectueuse.</p>
+        <div class="chips"><span class="key">PyTorch</span><span>torchvision</span><span class="key">EfficientNet-B0</span><span>Python</span><span>Roboflow</span><span>Google Colab · GPU T4</span></div>
+      </div>
+      <div class="rise" style="--i:4">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="8" width="32" height="12" rx="3"/><rect x="8" y="28" width="32" height="12" rx="3"/><path d="M14 14h.01M14 34h.01M22 14h12M22 34h12"/></svg>
+        <h3>Back-end</h3>
+        <p class="role">Recevoir la photo, la préparer, répondre en JSON.</p>
+        <div class="chips"><span class="key">FastAPI</span><span>Uvicorn</span><span>Pillow</span><span>PyTorch (CPU)</span><span>API REST</span></div>
+      </div>
+      <div class="rise" style="--i:5">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="9" width="36" height="26" rx="3"/><path d="M17 42h14M24 35v7M13 20l5 4-5 4M22 28h8"/></svg>
+        <h3>Front-end</h3>
+        <p class="role">Photo ou caméra en direct, verdict en rouge ou en vert.</p>
+        <div class="chips"><span class="key">Next.js 16</span><span class="key">React 19</span><span>TypeScript</span><span>Tailwind CSS 4</span><span>three.js · React Three Fiber</span><span>matter-js</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · Demo -->
+  <section class="slide dark" id="demo" data-label="Démonstration"
+    data-notes="[Personne 3 · 1 min 30, démo comprise]
+Passons à la démonstration. (Basculer sur l'application, ou laisser défiler ces captures.)
+On dépose une photo, ou on ouvre la caméra. L'API répond en 60 millisecondes environ, et le verdict s'affiche : rouge si l'emballage est défectueux, vert s'il est conforme.
+Et si le modèle se trompe, on enregistre la bonne réponse : ces images serviront au prochain entraînement.">
+    <div class="laptop rise" style="--i:2">
+      <div class="lid">
+        <div class="screen" id="demo-screen">
+          <img class="on" src="{{ASSET:app_landing.jpg}}" alt="Page d'accueil de l'application PackagingDefect Lab">
+          <img src="{{ASSET:app_picked.jpg}}" alt="Une photo de plaquette prête à être analysée">
+          <img src="{{ASSET:app_result.jpg}}" alt="Résultat : emballage défectueux, confiance 97 %">
+        </div>
+      </div>
+      <div class="deck-base"></div>
+    </div>
+    <p class="demo-caption rise" style="--i:6">Captures de notre application · la photo analysée est celle de l’histoire</p>
+    <div class="demo-text">
+      <p class="kicker rise" style="--i:0">Démonstration</p>
+      <h2 class="title lines">
+        <span class="line"><span data-line style="--i:1">Essayons-la</span></span>
+        <span class="line"><span data-line style="--i:2">en direct</span></span>
+      </h2>
+      <p class="live-pill rise" style="--i:3"><i></i>localhost:3000</p>
+      <ol class="demo-steps">
+        <li class="rise" style="--i:4"><b>1</b><span>Une photo, ou la caméra en direct.</span></li>
+        <li class="rise" style="--i:5"><b>2</b><span>L’API répond en 60 ms environ.</span></li>
+        <li class="rise" style="--i:6"><b>3</b><span>Verdict rouge ou vert. Une erreur ? On enregistre la bonne réponse pour le prochain entraînement.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 8 · Honest limits and next steps -->
+  <section class="slide dark" id="next" data-label="Bilan et suite"
+    data-notes="[Personne 3 · 45 s]
+Ce qu'on a appris, honnêtement. Sur les photos du dataset, le modèle est fiable. Mais sur nos propres photos (plaquette de loin, floue, coupée, ou montrée côté imprimé) il se trompe plus souvent : il juge l'image entière, sans savoir où se trouve le défaut.
+Nos prochaines étapes : passer à YOLOv8, un détecteur qui encadre chaque défaut ; réentraîner avec nos propres images, que l'application enregistre déjà ; ajouter une zone « incertain » et une alerte quand l'image est floue ; et tester sur une vraie ligne, avec une caméra fixe et un éclairage contrôlé.">
+    <div class="head">
+      <p class="kicker rise" style="--i:0">Et maintenant</p>
+      <h2 class="title lines"><span class="line"><span data-line style="--i:1">Ce que nos tests ont montré, et la suite</span></span></h2>
+    </div>
+    <div class="two">
+      <div class="rise" style="--i:3">
+        <h3>Ce que nous avons appris</h3>
+        <ul>
+          <li>Sur les photos du dataset, le modèle est <strong>fiable</strong> (Macro-F1 0,847).</li>
+          <li>Sur nos propres photos (de loin, floues, coupées ou côté imprimé), il <strong>se trompe plus souvent</strong>.</li>
+          <li>La raison : il juge l’image entière, <strong>sans savoir où se trouve le défaut</strong>.</li>
+        </ul>
+      </div>
+      <div class="rise" style="--i:4">
+        <h3>Nos prochaines étapes</h3>
+        <ul>
+          <li><strong>YOLOv8</strong> : détecter et encadrer chaque défaut, comprimé par comprimé.</li>
+          <li><strong>Nos propres images</strong> : l’application les enregistre déjà pour réentraîner le modèle.</li>
+          <li><strong>Plus de sécurité</strong> : une zone « incertain » et une alerte quand l’image est floue.</li>
+          <li><strong>Une vraie ligne</strong> : caméra fixe, éclairage contrôlé, distance constante.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 · Thanks: the same capsule, a new word -->
+  <section class="slide" id="end" data-label="Merci et questions"
+    data-notes="[Personne 3 · 15 s]
+Merci de votre attention. Nous sommes prêts pour vos questions.
+Si on vous le demande : les grandes usines ont souvent déjà des systèmes de vision. Notre apport : un modèle qui apprend à partir d'exemples, sur une simple caméra, à faible coût, et qui peut être réentraîné sur les plaquettes de chaque client.">
+    <div class="pph-root" id="hero-end" data-intro="wait">
+      <div class="pph-in">
+        <div class="pph-room" aria-hidden="true"></div>
+        <header class="pph-nav pph-ui">
+          <span class="pph-logo">PackagingDefect Lab</span>
+          <span class="pph-links team" aria-label="Équipe"></span>
+        </header>
+        <div class="pph-copy">
+          <p class="pph-ui">Merci de votre attention. Nous sommes prêts pour vos questions.</p>
+          <button class="pph-cta pph-ui" type="button" data-go="first">Revoir depuis le début</button>
+        </div>
+        <span class="pph-shadow pph-capshadow" aria-hidden="true"></span>
+        <span class="pph-shadow pph-cast" aria-hidden="true"></span>
+        <span class="pph-shadow pph-contact" aria-hidden="true"></span>
+        <figure class="pph-part pph-cap" aria-hidden="true"><img src="{{ASSET:capsule_white.webp}}" alt="" width="760" height="682" decoding="async"></figure>
+        <h1 class="pph-word" data-word="Merci."></h1>
+        <figure class="pph-part pph-base" aria-hidden="true"><img src="{{ASSET:capsule_red.webp}}" alt="" width="983" height="486" decoding="async"></figure>
+        <p class="pph-credits">Photos : Rome2 (CC BY-SA 4.0), Nenad Stojkovic (CC BY 2.0) et Shixart1985 (CC BY 2.0), via Wikimedia Commons. Gélule et animation d’ouverture : « Pestle pharmacy hero », kedhar-components. Captures et chiffres : notre application et notre notebook d’entraînement.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script type="text/plain" id="src-three-core">{{THREE_CORE}}</script>
+<script type="text/plain" id="src-three-module">{{THREE_MODULE}}</script>
+<script type="text/plain" id="src-factory">{{FACTORY}}</script>
+
+<script>
+// ---------------------------------------------------------------- Slide engine
+// Keys: → / Space / Page Down: next · ← / Page Up: back · Home / End
+//       N: speaker notes · T: 8-minute timer · F: fullscreen
+// Elements with class "step" appear one by one (class "on"). Scenes hook in with
+//   Deck.scene(id, { enter(slide, step), leave(slide), step(slide, n), intercept() })
+// and Deck.transition(from, to, apply) may stage a change itself (returns a promise).
+(function () {
+  const STAGE_W = 1600
+  const STAGE_H = 900
+  const TALK_SECONDS = 8 * 60
+  const scenes = {}
+  const state = { index: 0, step: 0, timerStart: null }
+  let slides = []
+  let stage
+  let changing = false
+
+  function fit() {
+    const scale = Math.min(innerWidth / STAGE_W, innerHeight / STAGE_H)
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`
+    Deck.scale = scale
+    Deck.onResize?.(scale)
+  }
+  const stepsOf = (slide) => [...slide.querySelectorAll('.step')]
+
+  function render() {
+    slides.forEach((slide, i) => {
+      slide.classList.toggle('is-active', i === state.index)
+      slide.setAttribute('aria-hidden', String(i !== state.index))
+    })
+    const current = slides[state.index]
+    stepsOf(current).forEach((el, i) => el.classList.toggle('on', i < state.step))
+    document.documentElement.style.setProperty('--progress', String((state.index + 1) / slides.length))
+    document.getElementById('deck-counter').textContent = `${state.index + 1} / ${slides.length}`
+    document.getElementById('deck-notes-text').textContent = notesOf(current)
+    updatePresenter()
+    if (location.hash !== `#${state.index + 1}`) history.replaceState(null, '', `#${state.index + 1}`)
+  }
+
+  async function goTo(index, step = 0) {
+    const target = Math.max(0, Math.min(slides.length - 1, index))
+    if (changing) return
+    const from = slides[state.index]
+    const to = slides[target]
+    const changed = target !== state.index
+    const apply = () => {
+      if (changed) scenes[from.id]?.leave?.(from)
+      state.index = target
+      state.step = step
+      render()
+      scenes[to.id]?.enter?.(to, step)
+    }
+    const staged = changed && window.Deck.transition ? window.Deck.transition(from, to, apply) : null
+    if (staged) {
+      changing = true
+      try { await staged } finally { changing = false }
+    } else apply()
+  }
+
+  function next() {
+    if (changing) return
+    const current = slides[state.index]
+    if (scenes[current.id]?.intercept?.()) return
+    if (state.step < stepsOf(current).length) {
+      state.step += 1
+      render()
+      scenes[current.id]?.step?.(current, state.step)
+    } else if (state.index < slides.length - 1) goTo(state.index + 1)
+  }
+
+  function prev() {
+    if (changing) return
+    const current = slides[state.index]
+    if (state.step > 0) {
+      state.step -= 1
+      render()
+      scenes[current.id]?.step?.(current, state.step)
+    } else if (state.index > 0) goTo(state.index - 1, stepsOf(slides[state.index - 1]).length)
+  }
+
+  const notesOf = (slide) => (slide.dataset.notes ?? '').replace('{TEAM}', (window.TEAM ?? []).join(', '))
+  const secondsLeft = () => state.timerStart === null ? TALK_SECONDS : Math.max(0, TALK_SECONDS - Math.floor((Date.now() - state.timerStart) / 1000))
+  const clock = (left) => `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
+
+  function tickTimer() {
+    const el = document.getElementById('deck-timer')
+    const left = secondsLeft()
+    el.textContent = clock(left)
+    el.classList.toggle('is-late', state.timerStart !== null && left <= 45)
+    updatePresenterClock()
+  }
+
+  // ---- presenter view: a second window for the laptop screen, while the
+  // slides run full screen on the projector. Same keys, same timer.
+  let presenter = null
+  function openPresenter() {
+    if (presenter && !presenter.closed) { presenter.focus(); return }
+    presenter = window.open('', 'pdl-presenter', 'width=800,height=640')
+    if (!presenter) { toast('Fenêtre bloquée : autorisez les fenêtres pop-up'); return }
+    const d = presenter.document
+    d.open()
+    d.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Vue présentateur · PackagingDefect Lab</title><style>
+      body { margin: 0; padding: 26px 34px; background: #0c1514; color: #e9f3f0; font: 18px/1.55 "Segoe UI", system-ui, sans-serif; }
+      header { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding-bottom: 14px; border-bottom: 1px solid #24413a; }
+      #where { font-size: 21px; font-weight: 600; } #step { margin-left: 10px; color: #8fb5aa; font-size: 15px; }
+      #time { font: 600 46px/1 Consolas, ui-monospace, monospace; color: #5fd3b3; } #time.idle { color: #5b7a72; } #time.late { color: #ff5a5f; }
+      #notes { margin: 22px 0; font-size: 22px; white-space: pre-wrap; }
+      #next { padding-top: 12px; border-top: 1px solid #24413a; color: #8fb5aa; }
+      small { display: block; margin-top: 16px; color: #6c8a82; font-size: 14px; }
+    </style></head><body>
+      <header><div><span id="where"></span><span id="step"></span></div><div id="time"></div></header>
+      <div id="notes"></div><div id="next"></div>
+      <small>→ ou Espace : suivant · ← : retour · T : lancer le minuteur. Gardez cette fenêtre sur votre écran, le diaporama sur le projecteur (touche F).</small>
+    </body></html>`)
+    d.close()
+    // N and F act on the projected window: ignored here, so the notes never show on the projector by mistake
+    d.addEventListener('keydown', (event) => { if (!['n', 'N', 'f', 'F', 'p', 'P'].includes(event.key)) onKey(event) })
+    updatePresenter()
+  }
+  function updatePresenter() {
+    if (!presenter || presenter.closed) return
+    const d = presenter.document
+    const current = slides[state.index]
+    const total = stepsOf(current).length
+    const following = slides[state.index + 1]
+    d.getElementById('where').textContent = `${state.index + 1} / ${slides.length} · ${current.dataset.label ?? current.id}`
+    d.getElementById('step').textContent = total ? `clic ${state.step} sur ${total}` : ''
+    d.getElementById('notes').textContent = notesOf(current)
+    d.getElementById('next').textContent = following ? `Ensuite : ${following.dataset.label ?? following.id}` : 'Dernière slide'
+    updatePresenterClock()
+  }
+  function updatePresenterClock() {
+    if (!presenter || presenter.closed) return
+    const t = presenter.document.getElementById('time')
+    const left = secondsLeft()
+    t.textContent = clock(left)
+    t.classList.toggle('idle', state.timerStart === null)
+    t.classList.toggle('late', state.timerStart !== null && left <= 45)
+  }
+  function toggleTimer() {
+    const el = document.getElementById('deck-timer')
+    const visible = el.classList.toggle('is-visible')
+    state.timerStart = visible ? Date.now() : null
+    tickTimer()
+  }
+  function toast(text) {
+    const el = document.getElementById('deck-toast')
+    el.textContent = text
+    el.classList.add('is-visible')
+    clearTimeout(toast.t)
+    toast.t = setTimeout(() => el.classList.remove('is-visible'), 1400)
+  }
+
+  function onKey(event) {
+    if (event.target.closest?.('input, textarea')) return
+    const key = event.key
+    if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(key)) { event.preventDefault(); next() }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(key)) { event.preventDefault(); prev() }
+    else if (key === 'Home') goTo(0)
+    else if (key === 'End') goTo(slides.length - 1)
+    else if (key === 'n' || key === 'N') document.getElementById('deck-notes').classList.toggle('is-visible')
+    else if (key === 't' || key === 'T') toggleTimer()
+    else if (key === 'p' || key === 'P') openPresenter()
+    else if (key === 'f' || key === 'F') {
+      if (document.fullscreenElement) document.exitFullscreen()
+      else document.documentElement.requestFullscreen?.()?.catch(() => {})
+    }
+  }
+
+  function start() {
+    stage = document.querySelector('.stage')
+    slides = [...document.querySelectorAll('.slide')]
+    document.body.insertAdjacentHTML('beforeend',
+      `<div class="deck-progress" aria-hidden="true"></div>
+       <div class="deck-counter" id="deck-counter"></div>
+       <div class="deck-timer" id="deck-timer" aria-live="off"></div>
+       <div class="deck-toast" id="deck-toast" role="status"></div>
+       <aside class="deck-notes" id="deck-notes" aria-label="Notes du présentateur"><strong>Notes</strong><p id="deck-notes-text"></p>
+         <small>→ suivant · ← retour · N notes · P vue présentateur · T minuteur 8 min · F plein écran</small></aside>`)
+    fit()
+    addEventListener('resize', fit)
+    document.addEventListener('keydown', onKey)
+    stage.addEventListener('click', (event) => {
+      const go = event.target.closest('[data-go]')
+      if (go) { go.dataset.go === 'first' ? goTo(0) : next(); return }
+      if (event.target.closest('button, a')) return
+      next()
+    })
+    setInterval(tickTimer, 500)
+    const fromHash = Number(location.hash.slice(1)) - 1
+    state.index = Number.isInteger(fromHash) && fromHash >= 0 ? Math.min(fromHash, slides.length - 1) : 0
+    render()
+    requestAnimationFrame(() => {
+      document.body.classList.add('is-ready')
+      scenes[slides[state.index].id]?.enter?.(slides[state.index], 0)
+    })
+  }
+
+  window.Deck = {
+    scene(id, hooks) { scenes[id] = hooks },
+    next, prev, goTo, toast, start,
+    scale: 1,
+    get current() { return slides[state.index] },
+    get step() { return state.step },
+  }
+})()
+
+/** Counts a number up inside an element, French style (comma decimals). */
+window.countUp = function countUp(el, to, { from = 0, duration = 1500, decimals = 0, prefix = '', suffix = '' } = {}) {
+  const t0 = performance.now()
+  const ease = (t) => 1 - Math.pow(1 - t, 3)
+  function frame(now) {
+    const t = Math.min(1, (now - t0) / duration)
+    el.textContent = prefix + (from + (to - from) * ease(t)).toFixed(decimals).replace('.', ',') + suffix
+    if (t < 1) requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame)
+}
+</script>
+
+<script>
+// ---------------------------------------------------------------- The capsule hero
+// A plain-JS port of the "Pestle pharmacy hero" timeline: the closed capsule
+// drops in and lands, pulls open (the cap slides off the base and floats up
+// behind the word), the word rises letter by letter, then the text arrives.
+window.Hero = (function () {
+  const CAP = { pivot: [0.0957, 0.7199], sleeve: 130 / 760, length: 722.5 / 760, turn: 28.07 }
+  const BASE = { mouth: [786 / 983, 287 / 486] }
+  const T = { countMin: 600, countFade: [0, 240], drop: [0, 540], settle: [540, 740], split: [680, 1380], clipEnd: 0.42, swap: 0.62, word: [1100, 1740], letter: 62, letterDur: 520, ui: [1580, 2280], uiStep: 110, uiDur: 480 }
+  const TOTAL = T.ui[1]
+  const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x)
+  const win = (t, a, b) => clamp01((t - a) / (b - a))
+  const easeOut = (x) => 1 - Math.pow(1 - x, 3)
+  const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
+  const easeIn = (x) => x * x
+
+  function pose(t, g, letterCount, uiCount) {
+    const bo = { x: BASE.mouth[0] * g.bw, y: BASE.mouth[1] * g.bh }
+    const co = { x: CAP.pivot[0] * g.cw, y: CAP.pivot[1] * g.ch }
+    const mouth = { x: g.bl + bo.x, y: g.bt + bo.y }
+    const pivotRest = { x: g.cl + co.x, y: g.ct + co.y }
+    const sleeve = CAP.sleeve * g.cw
+    const capLen = (CAP.length - CAP.sleeve) * g.cw
+    const lift = mouth.y + 0.45 * g.bh
+    const d = win(t, T.drop[0], T.drop[1])
+    const s = win(t, T.settle[0], T.settle[1])
+    const bounce = Math.sin(Math.PI * s) * 0.06 * g.F * (1 - s)
+    const y = -lift * (1 - easeIn(d)) - (d >= 1 ? bounce : 0)
+    const r = -16 * (1 - easeOut(d)) + (d >= 1 ? 2.2 * Math.sin(Math.PI * s) * (1 - s) : 0)
+    const rad = (r * Math.PI) / 180
+    const W = { x: mouth.x, y: mouth.y + y }
+    const q = easeInOut(win(t, T.split[0], T.split[1]))
+    const closedPivot = { x: W.x - sleeve * Math.cos(rad), y: W.y - sleeve * Math.sin(rad) }
+    const ctrl = { x: Math.max(closedPivot.x, pivotRest.x) + 0.25 * g.cw, y: closedPivot.y - 0.05 * g.F }
+    const bez = (a, b, c) => (1 - q) * (1 - q) * a + 2 * (1 - q) * q * b + q * q * c
+    const pv = { x: bez(closedPivot.x, ctrl.x, pivotRest.x), y: bez(closedPivot.y, ctrl.y, pivotRest.y) }
+    const capR = (r + CAP.turn) * (1 - q)
+    const clip = q >= T.clipEnd ? 0 : sleeve * (1 - q / T.clipEnd)
+    const near = clamp01(1 + y / (0.9 * g.F))
+    return {
+      base: { x: W.x - mouth.x, y: W.y - mouth.y, r, ox: bo.x, oy: bo.y },
+      cap: { x: pv.x - pivotRest.x, y: pv.y - pivotRest.y, r: capR, ox: co.x, oy: co.y, clip, front: q < T.swap },
+      contact: near * near,
+      contactWide: capLen * (1 - q),
+      capShadow: q,
+      count: 1 - easeOut(win(t, T.countFade[0], T.countFade[1])),
+      letters: Array.from({ length: letterCount }, (_, i) => easeOut(win(t, T.word[0] + i * T.letter, T.word[0] + i * T.letter + T.letterDur))),
+      ui: Array.from({ length: uiCount }, (_, i) => easeOut(win(t, T.ui[0] + i * T.uiStep, T.ui[0] + i * T.uiStep + T.uiDur))),
+    }
+  }
+  const countAt = (elapsed, loaded) => Math.floor(100 * (loaded ? clamp01(elapsed / T.countMin) : Math.min(clamp01(elapsed / T.countMin), 0.92)))
+  function capClip(k, cw, ch) {
+    if (k <= 0) return 'none'
+    const th = (-CAP.turn * Math.PI) / 180
+    const u = { x: Math.cos(th), y: Math.sin(th) }
+    const n = { x: -u.y, y: u.x }
+    const p = { x: CAP.pivot[0] * cw + u.x * k, y: CAP.pivot[1] * ch + u.y * k }
+    const L = 4 * (cw + ch)
+    const pts = [[p.x + n.x * L, p.y + n.y * L], [p.x - n.x * L, p.y - n.y * L], [p.x - n.x * L + u.x * L, p.y - n.y * L + u.y * L], [p.x + n.x * L + u.x * L, p.y + n.y * L + u.y * L]]
+    return 'polygon(' + pts.map(([x, y]) => x.toFixed(1) + 'px ' + y.toFixed(1) + 'px').join(',') + ')'
+  }
+
+  function mount(root, { count = true, onDone } = {}) {
+    const q = (s) => root.querySelector(s)
+    const inner = q('.pph-in')
+    const base = q('.pph-base')
+    const cap = q('.pph-cap')
+    const word = q('.pph-word')
+    const countEl = q('.pph-count')
+    const contact = q('.pph-contact')
+    const cast = q('.pph-cast')
+    const capShadow = q('.pph-capshadow')
+    word.setAttribute('aria-label', word.dataset.word)
+    word.innerHTML = Array.from(word.dataset.word).map((c) => `<span class="pph-l" aria-hidden="true">${c === ' ' ? '&nbsp;' : c}</span>`).join('')
+    const letters = [...root.querySelectorAll('.pph-l')]
+    const ui = [...root.querySelectorAll('.pph-ui')]
+    const imgs = [...root.querySelectorAll('img')]
+    let raf = 0
+    let playing = false
+    let skip = false
+
+    function finish() {
+      cancelAnimationFrame(raf)
+      const was = playing
+      playing = false
+      for (const el of [base, cap, contact, cast, capShadow, ...letters, ...ui]) {
+        el.style.transform = ''
+        el.style.opacity = ''
+        el.style.clipPath = ''
+        el.style.zIndex = ''
+        el.style.transformOrigin = ''
+        el.style.width = ''
+      }
+      root.dataset.intro = 'done'
+      if (was) onDone?.()
+    }
+    function apply(t) {
+      const F = parseFloat(getComputedStyle(word).fontSize)
+      const g = { W: inner.clientWidth, H: inner.clientHeight, F, bl: base.offsetLeft, bt: base.offsetTop, bw: base.offsetWidth, bh: base.offsetHeight, cl: cap.offsetLeft, ct: cap.offsetTop, cw: cap.offsetWidth, ch: cap.offsetHeight }
+      const p = pose(t, g, letters.length, ui.length)
+      const move = (el, x, y, r, ox, oy) => {
+        if (Math.abs(x) < 0.05 && Math.abs(y) < 0.05 && Math.abs(r) < 0.005) { el.style.transform = ''; el.style.transformOrigin = ''; return }
+        el.style.transformOrigin = ox + 'px ' + oy + 'px'
+        el.style.transform = 'translate(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px) rotate(' + r.toFixed(3) + 'deg)'
+      }
+      move(base, p.base.x, p.base.y, p.base.r, p.base.ox, p.base.oy)
+      move(cap, p.cap.x, p.cap.y, p.cap.r, p.cap.ox, p.cap.oy)
+      const clip = capClip(p.cap.clip, g.cw, g.ch)
+      cap.style.clipPath = clip === 'none' ? '' : clip
+      cap.style.zIndex = p.cap.front ? '5' : ''
+      contact.style.opacity = p.contact >= 0.999 ? '' : String(p.contact)
+      contact.style.width = p.contactWide < 0.05 ? '' : 'calc(0.98 * var(--rw) + ' + p.contactWide.toFixed(1) + 'px)'
+      cast.style.opacity = p.contact >= 0.999 ? '' : String(p.contact)
+      capShadow.style.opacity = p.capShadow >= 0.999 ? '' : String(p.capShadow)
+      if (countEl) countEl.style.opacity = count ? String(p.count) : '0'
+      const place = (el, o, dy) => {
+        if (o >= 0.999 && Math.abs(dy) < 0.05) { el.style.opacity = ''; el.style.transform = ''; return }
+        el.style.opacity = String(o)
+        el.style.transform = 'translateY(' + dy.toFixed(2) + 'px)'
+      }
+      letters.forEach((el, i) => { const v = p.letters[i]; place(el, Math.min(1, v * 1.6), (1 - v) * 0.32 * F) })
+      ui.forEach((el, i) => { const v = p.ui[i]; place(el, v, (1 - v) * 14) })
+    }
+    function play() {
+      cancelAnimationFrame(raf)
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { root.dataset.intro = 'done'; return }
+      root.dataset.intro = 'wait'
+      playing = true
+      skip = false
+      let loaded = false
+      let gateAt = -1
+      const t0 = performance.now()
+      Promise.all([
+        ...imgs.map((im) => (im.complete && im.naturalWidth > 0 ? null : new Promise((r) => { im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }) }))),
+        document.fonts.load('400 100px PphSerif').catch(() => null),
+      ]).then(() => { loaded = true })
+      setTimeout(() => { loaded = true }, 6000)
+      if (countEl) countEl.style.opacity = count ? '' : '0'
+      const tick = (now) => {
+        if (!playing) return
+        const elapsed = now - t0
+        if (gateAt < 0) {
+          if (skip) loaded = true
+          if (count && countEl) countEl.textContent = countAt(elapsed, loaded) + '%'
+          if (loaded && (skip || !count || elapsed >= T.countMin)) {
+            gateAt = now
+            root.dataset.intro = 'play'
+            if (count && countEl) countEl.textContent = '100%'
+          }
+        }
+        if (gateAt >= 0) {
+          const t = skip ? TOTAL : now - gateAt
+          if (t >= TOTAL) { finish(); return }
+          apply(t)
+        }
+        raf = requestAnimationFrame(tick)
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    return { play, finish, skip() { skip = true }, get playing() { return playing } }
+  }
+  return { mount }
+})()
+</script>
+
+<script>
+// ---------------------------------------------------------------- Scenes
+(function () {
+  const $ = (s, el = document) => el.querySelector(s)
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)]
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+
+  // Team names, from the setting at the top of the file
+  for (const el of $$('.team')) el.innerHTML = (window.TEAM ?? []).map((n) => `<span>${n.replace(/[<&]/g, '')}</span>`).join('')
+
+  // ---- 3D line. Offline build: three.js is stored in the page as text and linked
+  // through blob URLs, so the whole talk works from one file. Web build: the page
+  // sets window.factoryModule itself, with three.js from a CDN.
+  let factory = null
+  let factoryLoading = null
+  function importInlined() {
+    const text = (id) => document.getElementById(id).textContent
+    const url = (code) => URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))
+    const core = url(text('src-three-core'))
+    const mod = url(text('src-three-module').split("'./three.core.js'").join(JSON.stringify(core)))
+    const fac = url(text('src-factory').split("from 'three'").join('from ' + JSON.stringify(mod)))
+    return import(fac)
+  }
+  function loadFactory() {
+    factoryLoading ??= (async () => {
+      await Promise.all([document.fonts.load('600 40px Plex'), document.fonts.load('400 20px Plex')])
+      const { createFactory } = await (window.factoryModule ?? importInlined())
+      factory = createFactory({ canvas: $('#factory-canvas'), overlay: $('#factory-overlay'), fontFamily: 'Plex' })
+      factory.resize(Deck.scale)
+      factory.warm()
+      return factory
+    })()
+    return factoryLoading
+  }
+  Deck.onResize = (scale) => factory?.resize(scale)
+
+  // ---- 1 · cover
+  const heroCover = Hero.mount($('#hero-cover'), { count: true, onDone: () => setTimeout(() => loadFactory().catch((e) => console.error(e)), 400) })
+  Deck.scene('cover', {
+    enter(s) {
+      if ($('#hero-cover').dataset.intro === 'wait') heroCover.play()
+    },
+    intercept() {
+      if (heroCover.playing) { heroCover.skip(); return true }
+      return false
+    },
+  })
+
+  // ---- 2 · story
+  const story = $('#story')
+  const shots = $$('.shot', story)
+  function showShot(n, problem) {
+    shots.forEach((el, i) => {
+      el.classList.toggle('play', i < n)
+      el.classList.toggle('on', i === n - 1)
+    })
+    story.dataset.shot = String(n)
+    story.classList.toggle('problem-on', problem)
+  }
+  Deck.scene('story', {
+    enter(s, step) {
+      s.classList.remove('diving')
+      showShot(Math.min(4, step + 1), step >= 4)
+    },
+    step(s, n) { showShot(Math.min(4, n + 1), n >= 4) },
+    leave(s) {
+      // 'diving' stays on: the story keeps its blackout while the factory fades in
+      // over it; enter() and the cover transition take it off on the way back.
+      setTimeout(() => {
+        if (Deck.current === s) return
+        s.classList.remove('problem-on')
+        shots.forEach((el, i) => { el.classList.remove('play'); el.classList.toggle('on', i === 0) })
+        s.dataset.shot = '1'
+      }, 900)
+    },
+  })
+
+  // ---- 3 · factory
+  const fac = $('#factory')
+  Deck.scene('factory', {
+    async enter(s, step) {
+      let f
+      try { f = await loadFactory() } catch (e) { console.error(e); return }
+      if (Deck.current !== s) return
+      f.setStep(step)
+      f.enter({ intro: step === 0 })
+      requestAnimationFrame(() => s.classList.add('ready'))
+    },
+    step(s, n) { factory?.setStep(n) },
+    leave(s) {
+      factory?.leave()
+      setTimeout(() => s.classList.remove('ready'), 800)
+    },
+  })
+
+  // ---- 4 · inside
+  const inside = $('#inside')
+  let insideTimers = []
+  function insideStage(n) {
+    insideTimers.forEach(clearTimeout)
+    insideTimers = []
+    for (let k = 1; k <= 4; k++) inside.classList.toggle('at' + k, n >= k) // not s1..s4: those names belong to the story's shots
+    $('.l1', inside).classList.toggle('on', n >= 1)
+    $('.l2', inside).classList.toggle('on', n >= 2)
+    $('.l3', inside).classList.toggle('on', n >= 3)
+    $('.l4', inside).classList.toggle('on', n >= 4)
+    $('.nA', inside).classList.toggle('hot', n === 0 || n >= 4)
+    $('.nB', inside).classList.toggle('hot', n === 1 || n === 2)
+    $('.nC', inside).classList.toggle('hot', n === 3 || n === 2)
+    const ops = $$('.n-ops li', inside)
+    ops.forEach((li, i) => {
+      const want = i < 3 ? n >= 2 : n >= 4
+      if (!want) { li.classList.remove('done'); return }
+      if (li.classList.contains('done')) return
+      insideTimers.push(setTimeout(() => li.classList.add('done'), i < 3 ? 250 + i * 300 : 400))
+    })
+  }
+  Deck.scene('inside', {
+    enter(s, step) { insideStage(step) },
+    step(s, n) { insideStage(n) },
+  })
+
+  // ---- 5 · model
+  const f1 = $('#m-f1')
+  Deck.scene('model', {
+    enter(s, step) { f1.textContent = step >= 1 ? '0,847' : '0,000'; $('.m-card', s).classList.toggle('on', step >= 1) },
+    step(s, n) {
+      $('.m-card', s).classList.toggle('on', n >= 1)
+      if (n >= 1) countUp(f1, 0.847, { decimals: 3, duration: 1700 })
+      else f1.textContent = '0,000'
+    },
+  })
+
+  // ---- 7 · demo: the screenshots take turns on the laptop
+  let demoTimer = 0
+  Deck.scene('demo', {
+    enter(s) {
+      const imgs = $$('#demo-screen img')
+      let i = 0
+      imgs.forEach((im, k) => im.classList.toggle('on', k === 0))
+      clearInterval(demoTimer)
+      demoTimer = setInterval(() => {
+        i = (i + 1) % imgs.length
+        imgs.forEach((im, k) => im.classList.toggle('on', k === i))
+      }, 2800)
+    },
+    leave() { clearInterval(demoTimer) },
+  })
+
+  // ---- 9 · end
+  const heroEnd = Hero.mount($('#hero-end'), { count: false })
+  Deck.scene('end', {
+    enter() { heroEnd.play() },
+    intercept() {
+      if (heroEnd.playing) { heroEnd.skip(); return true }
+      return false
+    },
+    leave() { setTimeout(() => { if (Deck.current !== $('#end')) $('#hero-end').dataset.intro = 'wait' }, 800) },
+  })
+
+  // ---- staged transitions
+  Deck.transition = (from, to, apply) => {
+    // cover → story: the page flows up and the first shot rises from below
+    if (from.id === 'cover' && to.id === 'story') {
+      return (async () => {
+        heroCover.finish()
+        to.classList.remove('diving')
+        showShot(1, false)
+        to.classList.add('flow-in')
+        from.classList.add('flow-out')
+        await wait(1300)
+        from.classList.add('instant-hide')
+        apply()
+        from.classList.remove('flow-out')
+        to.classList.remove('flow-in')
+        requestAnimationFrame(() => requestAnimationFrame(() => from.classList.remove('instant-hide')))
+      })()
+    }
+    // story → factory: dive into the empty cavity, come out on the line
+    if (from.id === 'story' && to.id === 'factory') {
+      return (async () => {
+        const ready = loadFactory().catch(() => null)
+        from.classList.add('diving')
+        await Promise.all([wait(1050), ready])
+        apply()
+      })()
+    }
+    return null
+  }
+
+  Deck.start()
+})()
+</script>
+</body>
+</html>
