@@ -1,0 +1,3 @@
+# Only needed to run the YOLO detector (models/detector.pt, from notebook/train_yolo.ipynb):
+#   pip install -r requirements-detector.txt
+ultralytics
