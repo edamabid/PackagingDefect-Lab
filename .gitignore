@@ -1,0 +1,10 @@
+# Photos recorded with the web app: personal data, never committed
+collected/
+mes_exemples.zip
+
+# Python
+.venv/
+__pycache__/
+
+# Ultralytics settings of the detector (api/predict.py)
+.ultralytics/
